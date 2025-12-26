@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Student Attendance Register</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+  font-family:Arial;
+  margin:0;
+  background:#f4f6f8;
+}
+header{
+  background:#2c3e50;
+  color:white;
+  padding:15px;
+  text-align:center;
+}
+.container{
+  max-width:900px;
+  margin:auto;
+  padding:15px;
+}
+.card{
+  background:white;
+  padding:15px;
+  margin-bottom:15px;
+  border-radius:6px;
+}
+input,select,button{
+  width:100%;
+  padding:8px;
+  margin-bottom:8px;
+}
+button{
+  background:#2c3e50;
+  color:white;
+  border:none;
+  border-radius:4px;
+  cursor:pointer;
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+}
+th,td{
+  border:1px solid #ccc;
+  padding:6px;
+  text-align:center;
+}
+.present{background:#c8e6c9}
+.absent{background:#ffcdd2}
+.small{font-size:13px;color:#555}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>Student Attendance Register</h2>
+  <p class="small">Offline • No Login • No Internet Required</p>
+</header>
+
+<div class="container">
+
+<!-- CLASS SETUP -->
+<div class="card">
+<h3>Class Setup</h3>
+<input id="className" placeholder="Class (e.g. 8th)">
+<input id="sectionName" placeholder="Section (e.g. A)">
+<button onclick="saveClass()">Save Class</button>
+</div>
+
+<!-- ADD STUDENT -->
+<div class="card">
+<h3>Add Student</h3>
+<input id="studentName" placeholder="Student Name">
+<button onclick="addStudent()">Add Student</button>
+</div>
+
+<!-- DATE -->
+<div class="card">
+<h3>Select Date</h3>
+<input type="date" id="attDate">
+</div>
+
+<!-- ATTENDANCE -->
+<div class="card">
+<h3>Mark Attendance</h3>
+<table id="attTable"></table>
+<button onclick="saveAttendance()">Save Attendance</button>
+</div>
+
+<!-- REPORT -->
+<div class="card">
+<h3>Reports</h3>
+<button onclick="exportCSV()">📤 Export CSV</button>
+<button onclick="print()">🖨 Print</button>
+</div>
+
+</div>
+
+<script>
+let students = JSON.parse(localStorage.getItem("students")||"[]");
+let attendance = JSON.parse(localStorage.getItem("attendance")||"{}");
+
+function saveClass(){
+  localStorage.setItem("class",className.value+"-"+sectionName.value);
+  alert("Class Saved");
+}
+
+function addStudent(){
+  if(!studentName.value) return;
+  students.push(studentName.value);
+  localStorage.setItem("students",JSON.stringify(students));
+  studentName.value="";
+  renderTable();
+}
+
+function renderTable(){
+  const table=document.getElementById("attTable");
+  table.innerHTML="<tr><th>Student</th><th>Present</th><th>Absent</th></tr>";
+  students.forEach((s,i)=>{
+    table.innerHTML+=`
+      <tr>
+        <td>${s}</td>
+        <td><input type="radio" name="att${i}" value="P"></td>
+        <td><input type="radio" name="att${i}" value="A"></td>
+      </tr>`;
+  });
+}
+
+function saveAttendance(){
+  const date=attDate.value;
+  if(!date) return alert("Select date");
+  attendance[date]={};
+  students.forEach((s,i)=>{
+    const val=document.querySelector(`input[name="att${i}"]:checked`);
+    attendance[date][s]=val?val.value:"A";
+  });
+  localStorage.setItem("attendance",JSON.stringify(attendance));
+  alert("Attendance Saved");
+}
+
+function exportCSV(){
+  let csv="Date,Student,Status\n";
+  for(let d in attendance){
+    for(let s in attendance[d]){
+      csv+=`${d},${s},${attendance[d][s]}\n`;
+    }
+  }
+  const a=document.createElement("a");
+  a.href="data:text/csv,"+encodeURIComponent(csv);
+  a.download="attendance.csv";
+  a.click();
+}
+
+renderTable();
+</script>
+
+</body>
+</html>
